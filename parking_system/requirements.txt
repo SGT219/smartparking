@@ -1,0 +1,13 @@
+Flask>=3.0
+Flask-CORS>=4.0
+PyMySQL>=1.1
+paddlepaddle>=2.6
+paddleocr>=2.7
+opencv-python>=4.8
+numpy>=1.24
+python-dotenv>=1.0
+gunicorn>=22.0
+# 以下为可选：RAG 向量知识库（如不需要可跳过）
+# langchain-community>=0.2
+# huggingface-hub>=0.20
+# sentence-transformers>=2.2

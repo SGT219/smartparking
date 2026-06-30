@@ -1,0 +1,16 @@
+[Unit]
+Description=SmartPark Parking System
+After=network.target mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/parking-system/parking_system
+ExecStart=/opt/parking-system/venv/bin/gunicorn -c gunicorn.conf.py app:app
+Restart=always
+RestartSec=10
+EnvironmentFile=/opt/parking-system/parking_system/.env
+
+[Install]
+WantedBy=multi-user.target
