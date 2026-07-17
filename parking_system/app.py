@@ -3,7 +3,7 @@ import uuid
 import time
 import hashlib
 from datetime import datetime
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
@@ -14,7 +14,8 @@ from database import (
     blacklist_add, blacklist_remove, blacklist_list,
     billing_get, billing_update, get_all_records_csv,
     check_username_exists, check_email_registered,
-    create_pending_registration, verify_email_and_create_account
+    create_pending_registration, verify_email_and_create_account,
+    get_occupancy_trend,
 )
 from ocr_engine import extract_plate_text
 from parking_logic import handle_enter, manual_enter, query_payment, handle_payment, handle_exit, RATE_INFO, reload_rates
@@ -318,6 +319,14 @@ def parking_status():
     return jsonify({'success': True, **status})
 
 
+@app.route("/api/occupancy-trend")
+def occupancy_trend():
+    """每日占用率趋势（用于3D图表）。"""
+    days = request.args.get('days', 14, type=int)
+    data = get_occupancy_trend(min(days, 60))
+    return jsonify({'success': True, 'data': data})
+
+
 # ---------------------------------------------------------------------------
 # 管理：直接放行
 # ---------------------------------------------------------------------------
@@ -597,6 +606,36 @@ def admin_export(kind):
     resp = Response(csv_content, mimetype='text/csv; charset=utf-8-sig')
     resp.headers['Content-Disposition'] = f'attachment; filename={kind}_records.csv'
     return resp
+
+
+# ---------------------------------------------------------------------------
+# 前端静态文件 (npm run build 后生效)
+# ---------------------------------------------------------------------------
+FRONTEND_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'frontend', 'dist')
+
+
+@app.route('/')
+def serve_index():
+    if not os.path.exists(FRONTEND_DIR):
+        return jsonify({'error': '前端未编译，请先执行 npm run build'}), 404
+    return send_from_directory(FRONTEND_DIR, 'index.html')
+
+
+@app.route('/assets/<path:filename>')
+def serve_assets(filename):
+    return send_from_directory(os.path.join(FRONTEND_DIR, 'assets'), filename)
+
+
+@app.route('/<path:path>')
+def serve_spa(path):
+    """React SPA 回退：非 API 路由返回 index.html"""
+    if path.startswith('api/'):
+        return jsonify({'error': '接口不存在'}), 404
+    if not os.path.exists(FRONTEND_DIR):
+        return jsonify({'error': '前端未编译'}), 404
+    if os.path.exists(os.path.join(FRONTEND_DIR, path)):
+        return send_from_directory(FRONTEND_DIR, path)
+    return send_from_directory(FRONTEND_DIR, 'index.html')
 
 
 # ---------------------------------------------------------------------------

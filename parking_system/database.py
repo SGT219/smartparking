@@ -406,6 +406,41 @@ def get_today_stats():
     return {'total': total, 'parking': parking, 'revenue': revenue}
 
 
+def get_occupancy_trend(days=14):
+    """获取过去 N 天的每日入场车次和占用率。"""
+    conn = get_db()
+    cursor = conn.cursor(pymysql.cursors.DictCursor)
+    cursor.execute("""
+        SELECT DATE(enter_time) AS date,
+               COUNT(*) AS daily_entries,
+               SUM(CASE WHEN status IN ('parking','paid') THEN 1 ELSE 0 END) AS still_parked
+        FROM parking_records
+        WHERE enter_time >= DATE_SUB(CURDATE(), INTERVAL %s DAY)
+        GROUP BY DATE(enter_time)
+        ORDER BY date ASC
+    """, (days,))
+    rows = cursor.fetchall()
+    cursor.close()
+    conn.close()
+
+    from config import PARKING_CAPACITY
+    result = []
+    for row in rows:
+        d = row['date']
+        if isinstance(d, datetime):
+            d = d.strftime('%m-%d')
+        else:
+            d = str(d)[5:]
+        entries = row['daily_entries']
+        rate = round(min(100, entries / PARKING_CAPACITY * 100), 1)
+        result.append({
+            'date': d,
+            'entries': entries,
+            'rate': rate,
+        })
+    return result
+
+
 def get_parking_status():
     """获取停车场实时状态：总车位、占用数、空余数。"""
     conn = get_db()

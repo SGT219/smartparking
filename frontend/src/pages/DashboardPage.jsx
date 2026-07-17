@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../context/auth'
+import OccupancyTrend3D from '../components/OccupancyTrend3D'
 
 const API = '/api'
 
@@ -183,6 +184,9 @@ export default function DashboardPage() {
               </div>
             </div>
           )}
+
+          {/* 3D 占用率趋势图 */}
+          <OccupancyTrend3D />
 
           {/* 停车记录表 */}
           <div className="glass-card" style={{ padding: 0, overflow: 'hidden' }}>

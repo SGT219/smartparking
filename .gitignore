@@ -30,6 +30,9 @@ plate_combined_result.jpg
 # 日志
 *.log
 
+# 源码副本
+源码/
+
 # IDE
 .trae/
 .vscode/
